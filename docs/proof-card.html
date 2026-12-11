@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>TraceShield Proof Card</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0b1120;
+    color: #e2e8f0;
+    padding: 32px;
+    width: 1400px;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 1px solid #1e293b;
+    padding-bottom: 18px;
+    margin-bottom: 22px;
+  }
+  .brand { font-size: 26px; font-weight: 700; color: #f8fafc; letter-spacing: -0.02em; }
+  .brand span { color: #38bdf8; }
+  .subtitle { font-size: 13px; color: #94a3b8; margin-top: 4px; }
+  .pill {
+    background: #052e16;
+    color: #4ade80;
+    border: 1px solid #166534;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .metric-card {
+    background: #111827;
+    border: 1px solid #1f2937;
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .metric-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+  .badge-pass { background: #052e16; color: #4ade80; border: 1px solid #166534; }
+  .badge-fail { background: #450a0a; color: #f87171; border: 1px solid #991b1b; }
+  .duration { font-size: 11px; color: #64748b; font-variant-numeric: tabular-nums; }
+  .metric-title { font-size: 13px; font-weight: 600; color: #f1f5f9; margin-bottom: 4px; }
+  .metric-sub { font-size: 12px; color: #38bdf8; font-weight: 500; }
+  .diff-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .panel {
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .panel-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .panel-raw .panel-title { color: #f87171; }
+  .panel-clean .panel-title { color: #4ade80; }
+  pre {
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: #cbd5e1;
+  }
+  .footer {
+    margin-top: 18px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #64748b;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="brand">TraceShield <span>by DevineAI</span> — Reproducible Zero-Cloud Proof</div>
+      <div class="subtitle">Local-First Zero-PHI Firewall · Streaming R8 Retracer · 0 ms Fingerprint · Ollama gemma4:e2b</div>
+    </div>
+    <div class="pill">0 Outbound Cloud Bytes · Proxy Blackholed (127.0.0.1 Only)</div>
+  </div>
+  <div class="grid">
+      <div class="metric-card">
+        <div class="metric-top">
+          <span class="badge badge-pass">PASS</span>
+          <span class="duration">0.6s</span>
+        </div>
+        <div class="metric-title">Console Deterministic Unit Tests</div>
+        <div class="metric-sub">19/19 tests passing</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-top">
+          <span class="badge badge-pass">PASS</span>
+          <span class="duration">2.5s</span>
+        </div>
+        <div class="metric-title">TypeScript &amp; Production Build</div>
+        <div class="metric-sub">Clean TypeScript check &amp; Vite bundle</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-top">
+          <span class="badge badge-pass">PASS</span>
+          <span class="duration">6.6s</span>
+        </div>
+        <div class="metric-title">Core Kotlin Adversarial Suite</div>
+        <div class="metric-sub">39/39 JUnit 5 tests passing</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-top">
+          <span class="badge badge-pass">PASS</span>
+          <span class="duration">32.0s</span>
+        </div>
+        <div class="metric-title">Live Local LLM Golden Eval (gemma4:e2b, external egress blackholed)</div>
+        <div class="metric-sub">5/6 passed (83%) · median 5389 ms</div>
+      </div></div>
+  <div class="diff-grid">
+    <div class="panel panel-raw">
+      <div class="panel-title"><span>Before: Raw PHI + Secret + Minified R8 Frame</span><span>UNSAFE FOR CLOUD</span></div>
+      <pre>E/AndroidRuntime: FATAL EXCEPTION: main
+E/AndroidRuntime: Patient: John Doe | MRN: 9948210 | SSN: 123-45-6789 | Phone: (555) 867-5309 | Email: jdoe@clinic.example.org
+E/AndroidRuntime: DebugToken: AIzaSyDummyTestKey1234567890abcdef
+E/AndroidRuntime: java.lang.IllegalArgumentException: Key "rule_sync" was already used. If you are using LazyColumn/LazyRow please make sure you provide a unique key.
+E/AndroidRuntime:     at a.b.c.a(SourceFile:24)
+E/AndroidRuntime:     at androidx.compose.foundation.lazy.LazyListKt.LazyColumn(LazyList.kt:112)</pre>
+    </div>
+    <div class="panel panel-clean">
+      <div class="panel-title"><span>After: :core-firewall + :core-retrace + fp-cf21af2f</span><span>5 SPANS REDACTED · 1 FRAME RETRACED</span></div>
+      <pre>E/AndroidRuntime: FATAL EXCEPTION: main
+E/AndroidRuntime: [NAME] | [ID] | SSN: [SSN] | Phone: [PHONE] | Email: [EMAIL]
+E/AndroidRuntime: DebugToken: AIzaSyDummyTestKey1234567890abcdef
+E/AndroidRuntime: java.lang.IllegalArgumentException: Key "rule_sync" was already used. If you are using LazyColumn/LazyRow please make sure you provide a unique key.
+E/AndroidRuntime:     at com.devinehelp.app.ui.RuleListScreenKt.RuleListContent(RuleListScreen.kt:102)
+E/AndroidRuntime:     at androidx.compose.foundation.lazy.LazyListKt.LazyColumn(LazyList.kt:112)</pre>
+    </div>
+  </div>
+  <div class="footer">
+    <span>Generated: 2026-12-11T06:52:06.436Z · Host: Truth-Devine-Chaos</span>
+    <span>devineai.dev · gary@devineai.dev</span>
+  </div>
+</body>
+</html>

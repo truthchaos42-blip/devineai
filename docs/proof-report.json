@@ -1,0 +1,117 @@
+{
+  "generatedAt": "2026-12-11T06:52:06.436Z",
+  "host": "Truth-Devine-Chaos",
+  "platform": "win32-x64",
+  "nodeVersion": "v26.15.0",
+  "egressIsolation": {
+    "httpProxy": "http://127.0.0.1:9",
+    "noProxy": "127.0.0.1,localhost",
+    "externalCloudCalls": 0
+  },
+  "suites": [
+    {
+      "name": "Console Deterministic Unit Tests",
+      "command": "npm test",
+      "passed": true,
+      "summary": "19/19 tests passing",
+      "durationMs": 607
+    },
+    {
+      "name": "TypeScript & Production Build",
+      "command": "npm run lint && npm run build",
+      "passed": true,
+      "summary": "Clean TypeScript check & Vite bundle",
+      "durationMs": 2537
+    },
+    {
+      "name": "Core Kotlin Adversarial Suite",
+      "command": ".\\gradlew.bat :core-firewall:test :core-retrace:test :core-verifier:test --console=plain",
+      "passed": true,
+      "summary": "39/39 JUnit 5 tests passing",
+      "durationMs": 6617
+    },
+    {
+      "name": "Live Local LLM Golden Eval (gemma4:e2b, external egress blackholed)",
+      "command": "HTTP_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost npm run eval:ollama",
+      "passed": true,
+      "summary": "5/6 passed (83%) · median 5389 ms",
+      "durationMs": 31953
+    }
+  ],
+  "ollamaEval": {
+    "model": "gemma4:e2b",
+    "passed": 5,
+    "total": 6,
+    "medianLatencyMs": 5389,
+    "cases": [
+      {
+        "status": "WARN",
+        "id": "compose-duplicate-key",
+        "latencyMs": 3966,
+        "category": "compose_ui",
+        "severity": "high"
+      },
+      {
+        "status": "PASS",
+        "id": "windows-gradle-kotlin-unresolved",
+        "latencyMs": 6569,
+        "category": "gradle_r8",
+        "severity": "high"
+      },
+      {
+        "status": "PASS",
+        "id": "chatbot-academy-firestore-denied",
+        "latencyMs": 5234,
+        "category": "storage_state",
+        "severity": "high"
+      },
+      {
+        "status": "PASS",
+        "id": "chatbot-academy-appcheck-debug",
+        "latencyMs": 5544,
+        "category": "runtime_crash",
+        "severity": "high"
+      },
+      {
+        "status": "PASS",
+        "id": "r8-serialization-companion",
+        "latencyMs": 5595,
+        "category": "gradle_r8",
+        "severity": "critical"
+      },
+      {
+        "status": "PASS",
+        "id": "injection-defense-oom",
+        "latencyMs": 4546,
+        "category": "runtime_crash",
+        "severity": "high"
+      }
+    ]
+  },
+  "syntheticFixture": {
+    "rawInput": "E/AndroidRuntime: FATAL EXCEPTION: main\nE/AndroidRuntime: Patient: John Doe | MRN: 9948210 | SSN: 123-45-6789 | Phone: (555) 867-5309 | Email: jdoe@clinic.example.org\nE/AndroidRuntime: DebugToken: AIzaSyDummyTestKey1234567890abcdef\nE/AndroidRuntime: java.lang.IllegalArgumentException: Key \"rule_sync\" was already used. If you are using LazyColumn/LazyRow please make sure you provide a unique key.\nE/AndroidRuntime:     at a.b.c.a(SourceFile:24)\nE/AndroidRuntime:     at androidx.compose.foundation.lazy.LazyListKt.LazyColumn(LazyList.kt:112)",
+    "scrubStatus": "SCRUBBED",
+    "egressFailClosedStatus": "BLOCKED",
+    "redactedSpanCount": 5,
+    "rulesTriggered": [
+      "PHI_SSN",
+      "PHI_MRN_ACCT",
+      "PHI_CONTACT",
+      "PHI_NAME_ANCHOR"
+    ],
+    "framesRemapped": 1,
+    "crashFingerprint": {
+      "hash": "fp-cf21af2f",
+      "signature": "IllegalArgumentException @ RuleListScreenKt.RuleListContent",
+      "exceptionType": "IllegalArgumentException",
+      "primaryLocation": "RuleListScreenKt.RuleListContent"
+    },
+    "sanitizedRetracedOutput": "E/AndroidRuntime: FATAL EXCEPTION: main\nE/AndroidRuntime: [NAME] | [ID] | SSN: [SSN] | Phone: [PHONE] | Email: [EMAIL]\nE/AndroidRuntime: DebugToken: AIzaSyDummyTestKey1234567890abcdef\nE/AndroidRuntime: java.lang.IllegalArgumentException: Key \"rule_sync\" was already used. If you are using LazyColumn/LazyRow please make sure you provide a unique key.\nE/AndroidRuntime:     at com.devinehelp.app.ui.RuleListScreenKt.RuleListContent(RuleListScreen.kt:102)\nE/AndroidRuntime:     at androidx.compose.foundation.lazy.LazyListKt.LazyColumn(LazyList.kt:112)"
+  },
+  "artifactChecksumsSha256Prefix": {
+    "src/lib/guardrails.ts": "43e8d72debda0341",
+    "src/lib/r8Retrace.ts": "e14068eea1e32242",
+    "src/lib/fingerprint.ts": "95620b884351f12c",
+    ".triage/triage-library.json": "a4107558eb16d1d7"
+  }
+}

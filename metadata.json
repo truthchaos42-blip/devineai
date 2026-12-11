@@ -1,0 +1,6 @@
+{
+  "name": "Devinehelp",
+  "description": "Deterministic Android Logcat, Jetpack Compose, Gradle/R8, and local Gemma 4 E2B triage workbench with a 25-rule self-pruning library and Gemini API fallback.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
