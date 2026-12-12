@@ -17,8 +17,16 @@ class DevinehelpSecurityBridge(
   private val firewallEngine: FirewallEngine = FirewallEngine()
 ) {
 
+  companion object {
+    const val MAX_LOG_CHARS = 250_000
+    const val MAX_MAPPING_CHARS = 8_000_000
+  }
+
   @JavascriptInterface
   fun scrubPhiJson(rawText: String, boundaryName: String): String {
+    if (rawText.length > MAX_LOG_CHARS) {
+      return "{\"status\":\"BLOCKED\",\"text\":\"\",\"spanCount\":0,\"ruleIds\":[],\"reason\":\"Payload exceeds 250,000-character native bridge safety limit.\"}"
+    }
     val boundary = if (boundaryName.equals("EGRESS_EXTERNAL", ignoreCase = true)) {
       TrustBoundary.EGRESS_EXTERNAL
     } else {
@@ -58,6 +66,9 @@ class DevinehelpSecurityBridge(
 
   @JavascriptInterface
   fun retraceLogcatJson(mappingText: String, logcatText: String, scrubFirst: Boolean): String {
+    if (mappingText.length > MAX_MAPPING_CHARS || logcatText.length > MAX_LOG_CHARS) {
+      return "{\"scrubBlocked\":true,\"scrubbedCount\":0,\"scrubbedLog\":\"\",\"warnings\":[\"PAYLOAD_TOO_LARGE\"],\"frames\":[]}"
+    }
     var traceInput = logcatText
     var scrubbedCount = 0
     var scrubBlocked = false

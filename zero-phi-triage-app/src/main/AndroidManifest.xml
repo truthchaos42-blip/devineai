@@ -8,6 +8,8 @@
 
     <application
         android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="TraceShield"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">

@@ -168,6 +168,9 @@ class MainActivity : ComponentActivity() {
         domStorageEnabled = true
         allowFileAccess = false
         allowContentAccess = false
+        javaScriptCanOpenWindowsAutomatically = false
+        setSupportMultipleWindows(false)
+        setGeolocationEnabled(false)
         mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         safeBrowsingEnabled = true
         cacheMode = WebSettings.LOAD_DEFAULT

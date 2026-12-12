@@ -6,8 +6,16 @@
     <init>(...);
 }
 
-# Keep core-firewall / core-retrace / core-verifier public APIs for in-app diagnostics & self-retrace
--keepattributes *Annotation*, InnerClasses, Signature
+# Keep core-firewall / core-retrace / core-verifier public APIs for in-app diagnostics & self-retrace (fp-8af6daea)
+-keepattributes *Annotation*, InnerClasses, Signature, SourceFile, LineNumberTable
+
+-if @kotlinx.serialization.Serializable class **
+-keepclassmembers class <1> {
+    static <1>$Companion Companion;
+}
+-keepclassmembers class **$Companion {
+    kotlinx.serialization.KSerializer serializer(...);
+}
 -keep class com.devineai.core.firewall.** { *; }
 -keep class com.devineai.core.retrace.** { *; }
 -keep class com.devineai.core.verifier.** { *; }

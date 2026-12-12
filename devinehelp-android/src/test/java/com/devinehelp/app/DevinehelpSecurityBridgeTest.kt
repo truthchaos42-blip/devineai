@@ -41,4 +41,16 @@ class DevinehelpSecurityBridgeTest {
     assertFalse(json.contains("Harper"))
     assertFalse(json.contains("8842109"))
   }
+
+  @Test
+  fun `bridge rejects oversized logcat payloads cleanly without OOM`() {
+    val oversized = "x".repeat(DevinehelpSecurityBridge.MAX_LOG_CHARS + 1)
+    val scrubRes = bridge.scrubPhiJson(oversized, "LOCAL_TRIAGE")
+    assertTrue(scrubRes.contains("\"status\":\"BLOCKED\""))
+    assertTrue(scrubRes.contains("250,000-character"))
+
+    val retraceRes = bridge.retraceLogcatJson("", oversized, scrubFirst = true)
+    assertTrue(retraceRes.contains("\"scrubBlocked\":true"))
+    assertTrue(retraceRes.contains("PAYLOAD_TOO_LARGE"))
+  }
 }
