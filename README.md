@@ -1,5 +1,7 @@
 # TraceShield by DevineAI
 
+[![TraceShield CI](https://github.com/truthchaos42-blip/devineai/actions/workflows/ci.yml/badge.svg)](https://github.com/truthchaos42-blip/devineai/actions/workflows/ci.yml)
+
 > **Deobfuscate R8 crashes. Scrub PHI and secrets. Paste into AI safely.**
 
 **TraceShield by DevineAI** (formerly Devinehelp) is a local-first Windows desktop app (Electron), Android companion (`devinehelp-android`), and standalone offline Zero-PHI Android utility (`zero-phi-triage-app`) built for indie Android developers and regulated builders. It combines **deterministic pre-LLM PHI minimization (18-category identifier pattern scrubbing & fail-closed external egress lock)**, **streaming R8 `mapping.txt` deobfuscation**, **0 ms deterministic crash fingerprinting**, and **private local AI triage via Ollama (`gemma4:e2b`)** with optional cloud escalation—backed by a self-pruning 25-rule library that syncs directly to `.agents/AGENTS.md`.
