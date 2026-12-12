@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareLogInput } from './guardrails';
+import { prepareLogInput, scrubZeroPhi } from './guardrails';
 import { extractAndSanitizeTriageJson } from './jsonRescue';
 import { parseR8Mapping, SAMPLE_R8_MAPPING_TEXT } from './r8Retrace';
 import { extractCrashFingerprint } from './fingerprint';
@@ -691,4 +691,25 @@ test('verifyOfflineLicenseKey rejects forged/malformed keys and accepts valid wr
   assert.equal(validRes.tier, 'pro_lifetime');
   assert.equal(validRes.holder, 'gary@devineai.dev');
 });
+
+test('scrubZeroPhi redacts API keys and bearer/debug tokens locally and blocks external egress', () => {
+  const sample = [
+    'E/AndroidRuntime: DebugToken: AIzaSyDummyTestKey1234567890abcdef',
+    'E/Net: Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9abcdef',
+    'E/OpenAI: key=sk-proj-1234567890abcdefghij',
+  ].join('\n');
+
+  const local = scrubZeroPhi(sample, 'LOCAL_TRIAGE');
+  assert.equal(local.status, 'SCRUBBED');
+  assert.ok(!local.text.includes('AIzaSyDummyTestKey1234567890abcdef'));
+  assert.ok(!local.text.includes('eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9abcdef'));
+  assert.ok(!local.text.includes('sk-proj-1234567890abcdefghij'));
+  assert.ok(local.ruleIds.includes('SECRET_API_KEY'));
+  assert.ok(local.ruleIds.includes('SECRET_AUTH_TOKEN'));
+
+  const egress = scrubZeroPhi(sample, 'EGRESS_EXTERNAL');
+  assert.equal(egress.status, 'BLOCKED');
+  assert.equal(egress.text, '');
+});
+
 

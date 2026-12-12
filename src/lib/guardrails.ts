@@ -469,6 +469,16 @@ export function scrubZeroPhi(
   replaceCounted(/(?:\+[1-9]\d{9,14}\b|(?:\+?1[-.\s]?)?\([2-9]\d{2}\)[-.\s]?\d{3}[-.\s]?\d{4}\b|\b(?:\+?1[-.\s]?)?[2-9]\d{2}[-.\s]\d{3}[-.\s]\d{4}\b)/g, 'PHI_CONTACT', '[PHONE]');
   replaceCounted(/\b(?:0?[1-9]|1[0-2])[/-](?:0?[1-9]|[12]\d|3[01])[/-]((?:19|20)\d{2})\b/g, 'PHI_DATE_AGE', (_m, y) => `[YEAR:${y}]`);
   replaceCounted(/\b(?:Patient|Resident|Pt\.?)\s*:\s*[A-Z][a-zA-Z-]+(?:,\s*[A-Z][a-zA-Z-]+|\s+[A-Z][a-zA-Z-]+){0,2}\b/gi, 'PHI_NAME_ANCHOR', '[NAME]');
+  replaceCounted(
+    /\b(?:AIza[0-9A-Za-z_-]{20,}|sk-(?:proj-|ant-)?[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{16,})\b/g,
+    'SECRET_API_KEY',
+    '[API_KEY]'
+  );
+  replaceCounted(
+    /\b(Bearer\s+|(?:Authorization|Access[_-]?Token|Refresh[_-]?Token|DebugToken|Secret[_-]?Key|Api[_-]?Key)\s*[:=]\s*)[A-Za-z0-9._~+/=-]{16,}\b/gi,
+    'SECRET_AUTH_TOKEN',
+    (_m, prefix) => `${prefix}[SECRET]`
+  );
 
   if (spanCount > 0 && boundary === 'EGRESS_EXTERNAL') {
     return {
@@ -476,7 +486,7 @@ export function scrubZeroPhi(
       text: '',
       spanCount,
       ruleIds: Array.from(rules),
-      reason: 'FAIL_CLOSED_BLOCK: HIPAA Safe Harbor PHI detected on external egress.',
+      reason: 'FAIL_CLOSED_BLOCK: HIPAA Safe Harbor PHI or secret credentials detected on external egress.',
     };
   }
 
