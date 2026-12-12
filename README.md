@@ -2,7 +2,7 @@
 
 > **Deobfuscate R8 crashes. Scrub PHI and secrets. Paste into AI safely.**
 
-**TraceShield by DevineAI** (formerly Devinehelp) is a local-first Windows desktop app (Electron), Android companion (`devinehelp-android`), and standalone offline Zero-PHI Android utility (`zero-phi-triage-app`) built for indie Android developers and regulated builders. It combines **HIPAA Safe Harbor 18-identifier Zero-PHI scrubbing**, **streaming R8 `mapping.txt` deobfuscation**, **0 ms deterministic crash fingerprinting**, and **private local AI triage via Ollama (`gemma4:e2b`)** with optional cloud escalation—backed by a self-pruning 25-rule library that syncs directly to `.agents/AGENTS.md`.
+**TraceShield by DevineAI** (formerly Devinehelp) is a local-first Windows desktop app (Electron), Android companion (`devinehelp-android`), and standalone offline Zero-PHI Android utility (`zero-phi-triage-app`) built for indie Android developers and regulated builders. It combines **deterministic pre-LLM PHI minimization (18-category identifier pattern scrubbing & fail-closed external egress lock)**, **streaming R8 `mapping.txt` deobfuscation**, **0 ms deterministic crash fingerprinting**, and **private local AI triage via Ollama (`gemma4:e2b`)** with optional cloud escalation—backed by a self-pruning 25-rule library that syncs directly to `.agents/AGENTS.md`.
 
 ## Architecture
 
@@ -49,7 +49,7 @@ Every claim is independently verifiable in one command with external network egr
   ```powershell
   .\gradlew.bat :core-firewall:test :core-retrace:test :core-verifier:test --console=plain
   ```
-- **Console Deterministic Unit Tests (`19/19` passing):**
+- **Console Deterministic Unit Tests (`20/20` passing):**
   ```powershell
   npm test
   ```
@@ -57,7 +57,7 @@ Every claim is independently verifiable in one command with external network egr
   ```powershell
   npm run lint && npm run build
   ```
-- **Live Ollama `gemma4:e2b` Golden Eval (`5/6` passed · `5389 ms` median, 0 outbound cloud calls):**
+- **Live Ollama `gemma4:e2b` Golden Eval (`5/6` passed · 0 outbound cloud calls):**
   ```powershell
   npm run eval:ollama
   ```
@@ -75,8 +75,9 @@ Every claim is independently verifiable in one command with external network egr
 - `server.ts` — Local Express server (`127.0.0.1:3000` by default), safe ADB crash capture, `/api/ollama/*` proxy, workspace sync, and Gemini/Antigravity endpoints
 - `electron/main.cjs` — Native Windows Electron wrapper
 - `devinehelp-android/` — Installable Android companion APK (`com.devinehelp.app`)
+- `zero-phi-triage-app/` — Standalone offline Zero-PHI Android triage utility
+- `core-firewall/`, `core-retrace/`, `core-verifier/` — Pure-Kotlin core privacy firewall, R8 retracer, and offline Ed25519 license verifier (`39/39` JUnit 5 tests)
 - `scripts/eval-ollama.ts` — Golden Eval runner for benchmarking local LLMs
-- `app/` — Separate Android Compose sample project (**Chatbot Academy**, `com.aistudio.chatbotacademy.qvxrkm`)
 
 ## Licensing & Distribution
 
