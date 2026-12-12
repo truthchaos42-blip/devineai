@@ -22,15 +22,23 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Chatbot Academy"
+rootProject.name = "TraceShield"
 
-include(":app")
-include(":devinehelp-android")
-include(":shift-preceptor-android")
-include(":medpass-safety-lab")
 include(":core-firewall")
 include(":core-retrace")
 include(":core-verifier")
+include(":devinehelp-android")
 include(":zero-phi-triage-app")
-include(":chaos-eye-wear")
-include(":chaos-eye-watchface")
+
+// Optional local sibling modules when opened inside a multi-project parent folder
+listOf(
+  "app",
+  "shift-preceptor-android",
+  "medpass-safety-lab",
+  "chaos-eye-wear",
+  "chaos-eye-watchface",
+).forEach { dirName ->
+  if (file("$dirName/build.gradle.kts").exists() || file("$dirName/build.gradle").exists()) {
+    include(":$dirName")
+  }
+}

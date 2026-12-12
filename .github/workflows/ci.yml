@@ -1,0 +1,55 @@
+name: TraceShield CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  node-suite:
+    name: TypeScript, Unit Tests (20/20) & Vite Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript type-check
+        run: npm run lint
+
+      - name: Run deterministic unit tests
+        run: npm test
+
+      - name: Build production web & server bundles
+        run: |
+          npm run build
+          npm run build:server
+
+  kotlin-core-suite:
+    name: Kotlin Core Adversarial Suite (39/39 JUnit 5)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run core-firewall, core-retrace & core-verifier tests
+        run: ./gradlew :core-firewall:test :core-retrace:test :core-verifier:test --console=plain

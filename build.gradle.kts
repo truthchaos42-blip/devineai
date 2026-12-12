@@ -7,3 +7,5 @@ plugins {
   alias(libs.plugins.secrets) apply false
   alias(libs.plugins.google.services) apply false
 }
+
+layout.buildDirectory.set(file("${System.getProperty("user.home")}/.gradle-builds/chatbot-academy-root"))
