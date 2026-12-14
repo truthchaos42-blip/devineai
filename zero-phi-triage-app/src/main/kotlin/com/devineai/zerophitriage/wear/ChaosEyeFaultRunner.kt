@@ -8,8 +8,10 @@ import com.devineai.core.retrace.R8MappingParser
 import com.devineai.core.retrace.StackTraceRetracer
 import com.devineai.core.verifier.LabVerifier
 import com.devineai.core.verifier.ProguardRuleSpec
-import com.devineai.zerophitriage.data.AuditHashUtil
+import com.devineai.zerophitriage.data.AuditChainVerifier
 import com.devineai.zerophitriage.data.TriageAuditEntity
+import com.devineai.zerophitriage.security.AuditHmacSigner
+import com.devineai.zerophitriage.security.KeystoreSecurityManager
 import com.devineai.zerophitriage.ui.DemoFixtures
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -54,6 +56,10 @@ object ChaosEyeFaultRunner {
   const val PATH_ACK = "/chaos_eye/ack"
 
   private val fallbackCounter = AtomicLong(0L)
+  private val defaultJvmHmacSigner: AuditHmacSigner =
+    KeystoreSecurityManager.createInMemoryHmacSigner(
+      "ChaosEyeDeterministicLocalFuzzKey_32B!".toByteArray(Charsets.UTF_8)
+    )
 
   private val PHI_FUZZ_CORPUS = listOf(
     "Cyrillic+ZeroWidth SSN" to { tag: String ->
@@ -106,7 +112,8 @@ object ChaosEyeFaultRunner {
   fun execute(
     path: String,
     nowEpochMs: Long = System.currentTimeMillis(),
-    wirePayload: ByteArray? = null
+    wirePayload: ByteArray? = null,
+    hmacSigner: AuditHmacSigner = defaultJvmHmacSigner
   ): ChaosEyeLiveEvent? {
     if (path == PATH_ACK) return null
     val startNs = System.nanoTime()
@@ -159,7 +166,9 @@ object ChaosEyeFaultRunner {
           verdictType = verdictLabel,
           ruleIdsCsv = rules.joinToString(",") { it.name },
           spanCount = rules.size,
-          postScrubSha256 = AuditHashUtil.sha256Hex(safeHashText)
+          postScrubSha256 = AuditChainVerifier.computeInputHmac("CHAOS_PHI", safeHashText, hmacSigner),
+          firewallVerdict = if (verdictLabel == "BLOCKED") "BLOCKED_PRE_AI" else "SCRUBBED",
+          latencyMs = elapsedMs
         )
 
         ChaosEyeLiveEvent(
@@ -192,7 +201,14 @@ object ChaosEyeFaultRunner {
           verdictType = if (!verdict.passed) "REJECTED" else "PASSED",
           ruleIdsCsv = codeLabel,
           spanCount = 1,
-          postScrubSha256 = AuditHashUtil.sha256Hex("$probeTag|$codeLabel|${verdict.sanitizedPreview}")
+          postScrubSha256 = AuditChainVerifier.computeInputHmac(
+            "CHAOS_R8",
+            "$probeTag|$codeLabel|${verdict.sanitizedPreview}",
+            hmacSigner
+          ),
+          verifierVerdict = if (!verdict.passed) "FAILED" else "PASSED",
+          failureCode = codeLabel,
+          latencyMs = elapsedMs
         )
 
         ChaosEyeLiveEvent(
@@ -233,9 +249,13 @@ object ChaosEyeFaultRunner {
           verdictType = "SCRUBBED_RETRACED",
           ruleIdsCsv = scrubRules.joinToString(",") { it.name },
           spanCount = retraced.frames.size,
-          postScrubSha256 = AuditHashUtil.sha256Hex(
-            "$probeTag|" + retraced.frames.joinToString("\n") { it.formatStackLine() }
-          )
+          postScrubSha256 = AuditChainVerifier.computeInputHmac(
+            "CHAOS_TRACE",
+            "$probeTag|" + retraced.frames.joinToString("\n") { it.formatStackLine() },
+            hmacSigner
+          ),
+          firewallVerdict = "SCRUBBED",
+          latencyMs = elapsedMs
         )
 
         ChaosEyeLiveEvent(

@@ -1,0 +1,166 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "d856e2ea01289d66fddd61a00e21780c",
+    "entities": [
+      {
+        "tableName": "triage_audit_log",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `timestampEpochMs` INTEGER NOT NULL, `actionType` TEXT NOT NULL, `boundaryName` TEXT NOT NULL, `verdictType` TEXT NOT NULL, `ruleIdsCsv` TEXT NOT NULL, `spanCount` INTEGER NOT NULL, `postScrubSha256` TEXT NOT NULL, `firewallVerdict` TEXT NOT NULL DEFAULT 'PASSED', `verifierVerdict` TEXT NOT NULL DEFAULT 'NOT_APPLICABLE', `engineStatus` TEXT NOT NULL DEFAULT 'NOT_INVOKED', `executionSource` TEXT NOT NULL DEFAULT 'DETERMINISTIC_LOCAL', `triageCategory` TEXT, `decisionConfidence` REAL, `failureCode` TEXT, `latencyMs` INTEGER NOT NULL DEFAULT 0, `prevEntryHmac` TEXT NOT NULL DEFAULT 'LEGACY_V1', `entryHmac` TEXT NOT NULL DEFAULT 'LEGACY_V1')",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timestampEpochMs",
+            "columnName": "timestampEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "actionType",
+            "columnName": "actionType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "boundaryName",
+            "columnName": "boundaryName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "verdictType",
+            "columnName": "verdictType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ruleIdsCsv",
+            "columnName": "ruleIdsCsv",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "spanCount",
+            "columnName": "spanCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "postScrubSha256",
+            "columnName": "postScrubSha256",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "firewallVerdict",
+            "columnName": "firewallVerdict",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'PASSED'"
+          },
+          {
+            "fieldPath": "verifierVerdict",
+            "columnName": "verifierVerdict",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'NOT_APPLICABLE'"
+          },
+          {
+            "fieldPath": "engineStatus",
+            "columnName": "engineStatus",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'NOT_INVOKED'"
+          },
+          {
+            "fieldPath": "executionSource",
+            "columnName": "executionSource",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'DETERMINISTIC_LOCAL'"
+          },
+          {
+            "fieldPath": "triageCategory",
+            "columnName": "triageCategory",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "decisionConfidence",
+            "columnName": "decisionConfidence",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "failureCode",
+            "columnName": "failureCode",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "latencyMs",
+            "columnName": "latencyMs",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "prevEntryHmac",
+            "columnName": "prevEntryHmac",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'LEGACY_V1'"
+          },
+          {
+            "fieldPath": "entryHmac",
+            "columnName": "entryHmac",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'LEGACY_V1'"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_triage_audit_log_timestampEpochMs",
+            "unique": false,
+            "columnNames": [
+              "timestampEpochMs"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_triage_audit_log_timestampEpochMs` ON `${TABLE_NAME}` (`timestampEpochMs`)"
+          },
+          {
+            "name": "index_triage_audit_log_firewallVerdict",
+            "unique": false,
+            "columnNames": [
+              "firewallVerdict"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_triage_audit_log_firewallVerdict` ON `${TABLE_NAME}` (`firewallVerdict`)"
+          },
+          {
+            "name": "index_triage_audit_log_engineStatus",
+            "unique": false,
+            "columnNames": [
+              "engineStatus"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_triage_audit_log_engineStatus` ON `${TABLE_NAME}` (`engineStatus`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd856e2ea01289d66fddd61a00e21780c')"
+    ]
+  }
+}

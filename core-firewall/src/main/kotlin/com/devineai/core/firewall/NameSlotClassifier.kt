@@ -10,15 +10,21 @@ package com.devineai.core.firewall
 object NameSlotClassifier {
 
   private const val NAME_WORD = """(?:[A-Z][a-z]{1,20}|[A-Z]{2,20})(?:-(?:[A-Z][a-z]{1,20}|[A-Z]{2,20}))?"""
+  private const val NAME_OR_INITIAL = """(?:[A-Z]\.|$NAME_WORD)"""
 
   // Tier 1a: EHR `LAST, FIRST [MIDDLE]` after clinical anchor (e.g. "PATIENT: SMITH, JOHN" or "Resident: Harper, Evelyn")
   private val ANCHORED_LAST_FIRST_REGEX = Regex(
-    """(?:\b(?:[Pp][Aa][Tt][Ii][Ee][Nn][Tt]|[Rr][Ee][Ss][Ii][Dd][Ee][Nn][Tt]|NOK|[Gg][Uu][Aa][Rr][Dd][Ii][Aa][Nn]|POA|[Ss][Pp][Oo][Uu][Ss][Ee])\s*:\s*|\b(?:Pt\.?|PT\.?)\s+|\b[Rr][Oo][Oo][Mm]\s+\d{1,4}[A-Za-z]?\s*:\s*)($NAME_WORD,\s*$NAME_WORD(?:\s+$NAME_WORD)?)\b"""
+    """(?:\b(?:[Pp][Aa][Tt][Ii][Ee][Nn][Tt]|[Rr][Ee][Ss][Ii][Dd][Ee][Nn][Tt]|NOK|[Gg][Uu][Aa][Rr][Dd][Ii][Aa][Nn]|POA|[Ss][Pp][Oo][Uu][Ss][Ee])\s*:?\s+|\b(?:Pt\.?|PT\.?)\s+|\b[Rr][Oo][Oo][Mm]\s+\d{1,4}[A-Za-z]?\s*:\s*)($NAME_WORD,\s*$NAME_OR_INITIAL(?:\s+$NAME_OR_INITIAL)?)(?=$|[^A-Za-z0-9_])"""
   )
 
-  // Tier 1b: Standard `First [Middle] Last` (Title-Case or ALL-CAPS) after clinical/human anchor
+  // Tier 1b: Standard `First [Middle] Last` or initialed `J. Doe` after clinical/human anchor
   private val ANCHORED_NAME_REGEX = Regex(
-    """(?:\b(?:[Pp][Aa][Tt][Ii][Ee][Nn][Tt]|[Rr][Ee][Ss][Ii][Dd][Ee][Nn][Tt]|NOK|[Gg][Uu][Aa][Rr][Dd][Ii][Aa][Nn]|POA|[Ss][Pp][Oo][Uu][Ss][Ee])\s*:\s*|\b(?:Pt\.?|PT\.?|Mr\.?|MR\.?|Mrs\.?|MRS\.?|Ms\.?|MS\.?|Dr\.?|DR\.?)\s+|\b[Cc][Aa][Ll][Ll][Ee][Dd]\s+(?:wife|husband|son|daughter|mother|father|sister|brother|family|niece|nephew|guardian|poa|nok|WIFE|HUSBAND|SON|DAUGHTER|FAMILY)\s*:?\s*|\b[Rr][Oo][Oo][Mm]\s+\d{1,4}[A-Za-z]?\s*:\s*)($NAME_WORD(?:\s+$NAME_WORD){0,2})\b"""
+    """(?:\b(?:[Pp][Aa][Tt][Ii][Ee][Nn][Tt]|[Rr][Ee][Ss][Ii][Dd][Ee][Nn][Tt]|NOK|[Gg][Uu][Aa][Rr][Dd][Ii][Aa][Nn]|POA|[Ss][Pp][Oo][Uu][Ss][Ee])\s*(?::\s*|\s+)|\b(?:Pt\.?|PT\.?|Mr\.?|MR\.?|Mrs\.?|MRS\.?|Ms\.?|MS\.?|Dr\.?|DR\.?)\s+|\b[Cc][Aa][Ll][Ll][Ee][Dd]\s+(?:wife|husband|son|daughter|mother|father|sister|brother|family|niece|nephew|guardian|poa|nok|WIFE|HUSBAND|SON|DAUGHTER|FAMILY)\s*:?\s*|\b[Rr][Oo][Oo][Mm]\s+\d{1,4}[A-Za-z]?\s*:\s*)($NAME_OR_INITIAL(?:\s+$NAME_OR_INITIAL){0,2})(?=$|[^A-Za-z0-9_])"""
+  )
+
+  // Tier 3a: Unanchored initialed names (e.g. "J. Doe", "J. R. Doe")
+  private val INITIALED_NAME_REGEX = Regex(
+    """\b([A-Z]\.(?:\s+[A-Z]\.)?)\s+([A-Z][a-z]{1,20}|[A-Z]{2,20})\b"""
   )
 
   // Tier 3: Unanchored residual Title-Case bigrams OR ALL-CAPS bigrams (3+ letters per word to skip 2-letter acronyms like "IO OK" / "UI VM")
@@ -72,6 +78,17 @@ object NameSlotClassifier {
           !DomainAllowlists.hasCamelCaseHump(word)
       }
       if (validNameWords.isEmpty()) continue
+      val hasExplicitColonOrTitle = match.value.contains(':') ||
+        match.value.startsWith("Pt", ignoreCase = true) ||
+        match.value.startsWith("Mr", ignoreCase = true) ||
+        match.value.startsWith("Ms", ignoreCase = true) ||
+        match.value.startsWith("Dr", ignoreCase = true)
+      if (!hasExplicitColonOrTitle &&
+        validNameWords.size == 1 &&
+        (validNameWords[0].endsWith(".") || DomainAllowlists.isProtectedTerm(validNameWords[0]))
+      ) {
+        continue
+      }
 
       val trimmedName = validNameWords.joinToString(" ")
       val start = nameGroup.range.first
@@ -84,6 +101,33 @@ object NameSlotClassifier {
         tokenProvider = { session.tokenFor("NAME", trimmedName) },
         out = spans,
         isAmbiguousName = false
+      )
+    }
+
+    // Pass 8a: Unanchored initialed names (e.g. "J. Doe", "E. R. Harper")
+    checkDeadline()
+    for (match in INITIALED_NAME_REGEX.findAll(input)) {
+      val start = match.range.first
+      val endExclusive = match.range.last + 1
+      if (isCodeOrPackageContext(input, start, endExclusive)) continue
+      val initials = match.groupValues[1]
+      val surname = match.groupValues[2]
+      val lowerSurname = surname.lowercase()
+      if (lowerSurname in DomainAllowlists.NON_NAME_DISQUALIFIERS ||
+        DomainAllowlists.isProtectedTerm(surname) ||
+        DomainAllowlists.hasCamelCaseHump(surname) ||
+        lowerSurname in COMMON_ALL_CAPS_NON_NAMES
+      ) {
+        continue
+      }
+      HipaaSafeHarborRules.claimIfFree(
+        occupied = occupied,
+        start = start,
+        endExclusive = endExclusive,
+        ruleId = RuleId.PHI_NAME_HEUR,
+        tokenProvider = { session.tokenFor("NAME_CANDIDATE", "$initials $surname") },
+        out = spans,
+        isAmbiguousName = true
       )
     }
 

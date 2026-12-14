@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.os.PersistableBundle
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -33,7 +34,9 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -68,7 +71,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.devineai.core.firewall.FirewallResult
 import com.devineai.core.firewall.TrustBoundary
+import com.devineai.zerophitriage.data.ChainVerificationResult
 import com.devineai.zerophitriage.data.TriageAuditEntity
+import com.devineai.zerophitriage.metrics.PromptLatencyRoute
+import com.devineai.zerophitriage.metrics.PromptLatencyViewModel
+import com.devineai.zerophitriage.ui.ClinicalTriageScreen
 import com.devineai.zerophitriage.ui.DemoFixtures
 import com.devineai.zerophitriage.ui.FirewallUiState
 import com.devineai.zerophitriage.ui.RetraceUiState
@@ -84,11 +91,23 @@ class MainActivity : ComponentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    // OS-level data hygiene: block Recents thumbnails, screenshots, and screen capture on clinical screens
+    window.setFlags(
+      WindowManager.LayoutParams.FLAG_SECURE,
+      WindowManager.LayoutParams.FLAG_SECURE
+    )
     enableEdgeToEdge()
     setContent {
       MaterialTheme(colorScheme = lightColorScheme()) {
         ZeroPhiTriageRoot(viewModel = viewModel)
       }
+    }
+  }
+
+  override fun onStop() {
+    super.onStop()
+    if (!isChangingConfigurations) {
+      viewModel.clearSensitiveInputsOnBackground()
     }
   }
 }
@@ -97,16 +116,19 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ZeroPhiTriageRoot(viewModel: TriageViewModel) {
   var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+  val clinicalTriageState by viewModel.clinicalTriageState.collectAsStateWithLifecycle()
   val firewallState by viewModel.firewallState.collectAsStateWithLifecycle()
   val retraceState by viewModel.retraceState.collectAsStateWithLifecycle()
   val auditEntries by viewModel.auditEntries.collectAsStateWithLifecycle()
+  val blockedAuditCount by viewModel.blockedAuditCount.collectAsStateWithLifecycle()
+  val chainVerification by viewModel.chainVerification.collectAsStateWithLifecycle()
   val latestWristEvent by viewModel.latestWristEvent.collectAsStateWithLifecycle()
 
   LaunchedEffect(latestWristEvent) {
     when (latestWristEvent?.path) {
-      ChaosEyeFaultRunner.PATH_INJECT_PHI -> selectedTab = 0
-      ChaosEyeFaultRunner.PATH_CRASH_BURST -> selectedTab = 1
-      ChaosEyeFaultRunner.PATH_SPOOF_R8 -> selectedTab = 2
+      ChaosEyeFaultRunner.PATH_INJECT_PHI -> selectedTab = 1
+      ChaosEyeFaultRunner.PATH_CRASH_BURST -> selectedTab = 2
+      ChaosEyeFaultRunner.PATH_SPOOF_R8 -> selectedTab = 3
     }
   }
 
@@ -117,7 +139,7 @@ fun ZeroPhiTriageRoot(viewModel: TriageViewModel) {
           Column {
             Text("TraceShield", fontWeight = FontWeight.Bold)
             Text(
-              "by DevineAI · 100% Offline • Plain-English Log & Crash Helper",
+              "by DevineAI · 100% Air-Gapped • ML Kit GenAI + Keystore HMAC",
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -130,20 +152,32 @@ fun ZeroPhiTriageRoot(viewModel: TriageViewModel) {
         NavigationBarItem(
           selected = selectedTab == 0,
           onClick = { selectedTab = 0 },
-          icon = { Icon(Icons.Default.Security, contentDescription = "Scrubber") },
-          label = { Text("Safe Scrubber") }
+          icon = { Icon(Icons.Default.MedicalServices, contentDescription = "AI Triage") },
+          label = { Text("AI Triage") }
         )
         NavigationBarItem(
           selected = selectedTab == 1,
           onClick = { selectedTab = 1 },
-          icon = { Icon(Icons.Default.BugReport, contentDescription = "Crash Translator") },
-          label = { Text("Crash Translator") }
+          icon = { Icon(Icons.Default.Security, contentDescription = "Scrubber") },
+          label = { Text("Scrubber") }
         )
         NavigationBarItem(
           selected = selectedTab == 2,
           onClick = { selectedTab = 2 },
+          icon = { Icon(Icons.Default.BugReport, contentDescription = "Crash Translator") },
+          label = { Text("Retrace") }
+        )
+        NavigationBarItem(
+          selected = selectedTab == 3,
+          onClick = { selectedTab = 3 },
           icon = { Icon(Icons.Default.History, contentDescription = "Audit Log") },
           label = { Text("Audit (${auditEntries.size})") }
+        )
+        NavigationBarItem(
+          selected = selectedTab == 4,
+          onClick = { selectedTab = 4 },
+          icon = { Icon(Icons.Default.Speed, contentDescription = "Telemetry") },
+          label = { Text("Telemetry") }
         )
       }
     }
@@ -160,7 +194,16 @@ fun ZeroPhiTriageRoot(viewModel: TriageViewModel) {
         )
       }
       when (selectedTab) {
-        0 -> FirewallScreen(
+        0 -> ClinicalTriageScreen(
+          modifier = Modifier.weight(1f),
+          state = clinicalTriageState,
+          onInputChange = viewModel::updateClinicalTriageInput,
+          onLoadPreset = viewModel::loadClinicalTriagePreset,
+          onRunTriage = viewModel::runClinicalAiTriage,
+          onRefreshReadiness = viewModel::refreshAiReadiness,
+          onDownloadModel = viewModel::downloadOnDeviceModel
+        )
+        1 -> FirewallScreen(
           modifier = Modifier.weight(1f),
           state = firewallState,
           onInputChange = viewModel::updateFirewallInput,
@@ -169,7 +212,7 @@ fun ZeroPhiTriageRoot(viewModel: TriageViewModel) {
           onScanClick = viewModel::runFirewallScan,
           onResetSession = viewModel::resetFirewallSession
         )
-        1 -> RetraceScreen(
+        2 -> RetraceScreen(
           modifier = Modifier.weight(1f),
           state = retraceState,
           onMappingChange = viewModel::updateMappingText,
@@ -178,11 +221,26 @@ fun ZeroPhiTriageRoot(viewModel: TriageViewModel) {
           onLoadDemo = viewModel::loadDemoRetraceFixture,
           onRetraceClick = viewModel::runRetrace
         )
-        else -> AuditScreen(
+        3 -> AuditScreen(
           modifier = Modifier.weight(1f),
           entries = auditEntries,
+          blockedCount = blockedAuditCount,
+          chainVerification = chainVerification,
+          onVerifyChain = viewModel::verifyAuditChainNow,
           onClearAll = viewModel::clearAuditLog
         )
+        else -> {
+          val latencyViewModel: PromptLatencyViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+            factory = PromptLatencyViewModel.provideFactory(
+              dao = viewModel.promptLatencyDao,
+              prefs = viewModel.latencyPrefsRepo
+            )
+          )
+          PromptLatencyRoute(
+            viewModel = latencyViewModel,
+            modifier = Modifier.weight(1f)
+          )
+        }
       }
     }
   }
@@ -490,6 +548,9 @@ private fun RetraceScreen(
 private fun AuditScreen(
   modifier: Modifier = Modifier,
   entries: List<TriageAuditEntity>,
+  blockedCount: Int,
+  chainVerification: ChainVerificationResult?,
+  onVerifyChain: () -> Unit,
   onClearAll: () -> Unit
 ) {
   val fmt = SimpleDateFormat("MMM dd HH:mm:ss", Locale.US)
@@ -506,15 +567,25 @@ private fun AuditScreen(
       horizontalArrangement = Arrangement.SpaceBetween
     ) {
       Column(modifier = Modifier.weight(1f)) {
-        Text("Zero-PHI Audit Log", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("Zero-PHI Tamper-Evident Audit", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        val chainText = when {
+          chainVerification == null -> "HMAC Chain: Checking..."
+          chainVerification.valid -> "HMAC Chain: VALID (${chainVerification.verifiedRowCount} rows)"
+          else -> "HMAC Chain: TAMPER DETECTED @ #${chainVerification.brokenAtRowId}"
+        }
         Text(
-          "Stores only SHA-256 hashes & rule tags — never raw text or PHI.",
+          "SQLCipher + Keystore HMAC-SHA256 • Blocked: $blockedCount • $chainText",
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant
         )
       }
-      IconButton(onClick = onClearAll) {
-        Icon(Icons.Default.DeleteOutline, contentDescription = "Clear audit log")
+      Row {
+        OutlinedButton(onClick = onVerifyChain) {
+          Text("Verify")
+        }
+        IconButton(onClick = onClearAll) {
+          Icon(Icons.Default.DeleteOutline, contentDescription = "Clear audit log")
+        }
       }
     }
 
@@ -526,16 +597,16 @@ private fun AuditScreen(
         Card(modifier = Modifier.fillMaxWidth()) {
           Column(modifier = Modifier.padding(12.dp)) {
             Text(
-              "${entry.actionType} • ${entry.verdictType} (${entry.boundaryName})",
+              "${entry.actionType} • ${entry.verdictType} (${entry.executionSource})",
               fontWeight = FontWeight.SemiBold,
               style = MaterialTheme.typography.bodyMedium
             )
             Text(
-              "${fmt.format(Date(entry.timestampEpochMs))} • Spans: ${entry.spanCount} • Rules: ${entry.ruleIdsCsv.ifEmpty { "NONE" }}",
+              "${fmt.format(Date(entry.timestampEpochMs))} • FW:${entry.firewallVerdict} • VF:${entry.verifierVerdict} • ${entry.latencyMs}ms",
               style = MaterialTheme.typography.bodySmall
             )
             Text(
-              "SHA-256: ${entry.postScrubSha256.take(24)}...",
+              "HMAC: ${entry.entryHmac.take(20)}... ← ${entry.prevEntryHmac.take(12)}",
               fontFamily = FontFamily.Monospace,
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant

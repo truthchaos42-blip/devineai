@@ -21,3 +21,5 @@ github-profile-readme/
 .wrangler/
 local.properties
 *.lnk
+
+releases/

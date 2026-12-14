@@ -1,6 +1,7 @@
 package com.devineai.zerophitriage.wear
 
 import com.devineai.zerophitriage.data.TriageDatabase
+import com.devineai.zerophitriage.security.KeystoreSecurityManager
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
@@ -22,10 +23,22 @@ class ChaosEyePhoneListenerService : WearableListenerService() {
   private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
   override fun onMessageReceived(messageEvent: MessageEvent) {
-    val liveEvent = ChaosEyeFaultRunner.execute(
-      path = messageEvent.path,
-      wirePayload = messageEvent.data
-    ) ?: run {
+    val signer = runCatching {
+      KeystoreSecurityManager.createKeystoreHmacSigner(applicationContext)
+    }.getOrNull()
+
+    val liveEvent = if (signer != null) {
+      ChaosEyeFaultRunner.execute(
+        path = messageEvent.path,
+        wirePayload = messageEvent.data,
+        hmacSigner = signer
+      )
+    } else {
+      ChaosEyeFaultRunner.execute(
+        path = messageEvent.path,
+        wirePayload = messageEvent.data
+      )
+    } ?: run {
       super.onMessageReceived(messageEvent)
       return
     }
@@ -33,9 +46,11 @@ class ChaosEyePhoneListenerService : WearableListenerService() {
     ChaosEyePhoneBus.emit(liveEvent)
 
     serviceScope.launch {
-      liveEvent.auditEntity?.let { entity ->
+      if (liveEvent.auditEntity != null && signer != null) {
         runCatching {
-          TriageDatabase.getInstance(applicationContext).auditDao().insert(entity)
+          TriageDatabase.getInstance(applicationContext)
+            .auditDao()
+            .appendChained(liveEvent.auditEntity, signer)
         }
       }
       runCatching {

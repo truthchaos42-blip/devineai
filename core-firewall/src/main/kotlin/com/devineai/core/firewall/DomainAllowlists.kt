@@ -114,7 +114,9 @@ object DomainAllowlists {
     "exception", "throwable", "activity", "fragment", "viewmodel", "repository", "database",
     "coroutine", "dispatcher", "proguard", "retrace", "firewall", "serializer", "serialization",
     "compose", "kotlin", "android", "gradle", "source", "thread", "method",
-    "wing", "a-wing", "b-wing", "c-wing", "d-wing", "vitals", "handoff", "allergy", "allergies",
+    "wing", "a-wing", "b-wing", "c-wing", "d-wing", "room", "rm", "bed", "vitals", "handoff",
+    "allergy", "allergies", "alert", "oriented", "stable", "fell", "fall", "denies", "denied",
+    "dizzy", "coli", "diff", "difficile", "aureus", "albicans", "pneumoniae", "pyogenes",
     "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
     "january", "february", "march", "april", "july", "august", "september",
     "october", "november", "december"

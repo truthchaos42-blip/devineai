@@ -6,11 +6,13 @@ import com.devineai.core.firewall.RuleId
 import com.devineai.core.firewall.TrustBoundary
 import com.devineai.core.retrace.R8MappingParser
 import com.devineai.core.retrace.StackTraceRetracer
-import com.devineai.zerophitriage.data.AuditHashUtil
+import com.devineai.zerophitriage.data.AuditChainVerifier
+import com.devineai.zerophitriage.security.KeystoreSecurityManager
 import com.devineai.zerophitriage.ui.DemoFixtures
 import com.devineai.zerophitriage.ui.PlainEnglishExplainer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -39,15 +41,19 @@ class TriageViewModelTest {
   }
 
   @Test
-  fun `plain-english explainer covers every Firewall RuleId and audit hash is deterministic 64-hex`() {
+  fun `plain-english explainer covers every Firewall RuleId and keyed HMAC is key-dependent 64-hex`() {
     RuleId.entries.forEach { ruleId ->
       val note = PlainEnglishExplainer.explainRule(ruleId)
       assertTrue(note.title.isNotBlank())
       assertTrue(note.explanation.isNotBlank())
     }
-    val hash1 = AuditHashUtil.sha256Hex("SCRUBBED:[NAME_1]")
-    val hash2 = AuditHashUtil.sha256Hex("SCRUBBED:[NAME_1]")
-    assertEquals(64, hash1.length)
-    assertEquals(hash1, hash2)
+    val keyA = KeystoreSecurityManager.createInMemoryHmacSigner(ByteArray(32) { 0x11 })
+    val keyB = KeystoreSecurityManager.createInMemoryHmacSigner(ByteArray(32) { 0x22 })
+    val hmacA1 = AuditChainVerifier.computeInputHmac("TEST", "SCRUBBED:[NAME_1]", keyA)
+    val hmacA2 = AuditChainVerifier.computeInputHmac("TEST", "SCRUBBED:[NAME_1]", keyA)
+    val hmacB = AuditChainVerifier.computeInputHmac("TEST", "SCRUBBED:[NAME_1]", keyB)
+    assertEquals(64, hmacA1.length)
+    assertEquals(hmacA1, hmacA2)
+    assertNotEquals(hmacA1, hmacB)
   }
 }

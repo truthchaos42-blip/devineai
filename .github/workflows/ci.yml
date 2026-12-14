@@ -37,13 +37,13 @@ jobs:
           npm run build:server
 
   kotlin-core-suite:
-    name: Kotlin Core Adversarial Suite (39/39 JUnit 5)
+    name: Kotlin Core Adversarial Suite (JUnit 5)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - name: Setup JDK 21
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v4
         with:
           distribution: "temurin"
           java-version: "21"
@@ -55,3 +55,72 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew :core-firewall:test :core-retrace:test :core-verifier:test --console=plain
+
+  android-release-security-gate:
+    name: Zero-PHI Android Robolectric, R8 Release & Zero-INTERNET Gate
+    runs-on: ubuntu-latest
+    env:
+      ZERO_PHI_BUILD_DIR: ${{ runner.temp }}/zero-phi-build
+      RELEASE_STORE_FILE: ${{ runner.temp }}/ephemeral-release.p12
+      RELEASE_STORE_PASSWORD: CiReleaseKeystorePassword_2026!
+      RELEASE_KEY_ALIAS: zerophi_ci_release
+      RELEASE_KEY_PASSWORD: CiReleaseKeystorePassword_2026!
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Setup Android SDK & Command-Line Tools
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Generate ephemeral non-debug PKCS12 release keystore
+        run: |
+          keytool -genkeypair \
+            -v \
+            -keystore "$RELEASE_STORE_FILE" \
+            -storetype PKCS12 \
+            -alias "$RELEASE_KEY_ALIAS" \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 365 \
+            -storepass "$RELEASE_STORE_PASSWORD" \
+            -keypass "$RELEASE_KEY_PASSWORD" \
+            -dname "CN=DevineAI CI Release Verification, OU=TraceShield, O=DevineAI, L=Glenwood Springs, ST=CO, C=US"
+
+      - name: Run Robolectric Migration, Adversarial PHI & Lint Gates
+        run: |
+          chmod +x gradlew
+          ./gradlew :zero-phi-triage-app:testDebugUnitTest :zero-phi-triage-app:lintDebug --stacktrace --console=plain
+
+      - name: Build R8-Minified Signed Release APK
+        run: |
+          ./gradlew :zero-phi-triage-app:assembleRelease --stacktrace --console=plain
+
+      - name: Verify Zero INTERNET Permission & Non-Debug Signature on Merged Release APK
+        run: |
+          APK_PATH="$ZERO_PHI_BUILD_DIR/outputs/apk/release/zero-phi-triage-app-release.apk"
+          test -f "$APK_PATH"
+          APKANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -name apkanalyzer | head -n 1)"
+          test -n "$APKANALYZER"
+          PERMS="$("$APKANALYZER" manifest permissions "$APK_PATH")"
+          echo "Merged Release APK Permissions:"
+          echo "$PERMS"
+          if echo "$PERMS" | grep -Eq "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)"; then
+            echo "FATAL: Forbidden network permission leaked into merged release APK!"
+            exit 1
+          fi
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          CERT_INFO="$("$APKSIGNER" verify --print-certs "$APK_PATH")"
+          echo "$CERT_INFO"
+          if echo "$CERT_INFO" | grep -Fq "CN=Android Debug"; then
+            echo "FATAL: Release APK is signed with universal Android Debug certificate!"
+            exit 1
+          fi

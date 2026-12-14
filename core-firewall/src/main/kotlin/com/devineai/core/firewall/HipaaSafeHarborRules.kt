@@ -20,6 +20,32 @@ object HipaaSafeHarborRules {
     """\b(?!000|666|9\d{2})\d{3}[-\s.]?(?!00)\d{2}[-\s.]?(?!0000)\d{4}\b"""
   )
 
+  private val DIGIT_WORD_MAP: Map<String, Char> = mapOf(
+    "zero" to '0',
+    "oh" to '0',
+    "one" to '1',
+    "two" to '2',
+    "three" to '3',
+    "four" to '4',
+    "five" to '5',
+    "six" to '6',
+    "seven" to '7',
+    "eight" to '8',
+    "nine" to '9'
+  )
+
+  private const val DIGIT_OR_WORD = """(?:\d|zero|oh|one|two|three|four|five|six|seven|eight|nine)"""
+
+  // Pass 1b: Obfuscated / spelled-out SSNs (e.g. "one-two-three-45-6789", "123-four-five-6789")
+  private val OBFUSCATED_SSN_REGEX = Regex(
+    """\b(?:\d{3}|$DIGIT_OR_WORD[-\s.]+$DIGIT_OR_WORD[-\s.]+$DIGIT_OR_WORD)[-\s.]+(?:\d{2}|$DIGIT_OR_WORD[-\s.]+$DIGIT_OR_WORD)[-\s.]+(?:\d{4}|$DIGIT_OR_WORD[-\s.]+$DIGIT_OR_WORD[-\s.]+$DIGIT_OR_WORD[-\s.]+$DIGIT_OR_WORD)\b""",
+    RegexOption.IGNORE_CASE
+  )
+  private val DIGIT_TOKEN_EXTRACTOR = Regex(
+    """zero|oh|one|two|three|four|five|six|seven|eight|nine|\d""",
+    RegexOption.IGNORE_CASE
+  )
+
   // Pass 2: MRNs, health plan beneficiary IDs, account numbers, cert/license IDs, unique chart/resident codes
   private val MRN_ACCT_REGEX = Regex(
     """\b(MRN|Medical\s+Record(?:\s+Number)?|Acct|Account(?:\s+No\.?)?|Policy(?:\s+No\.?)?|Member\s*ID|Health\s*Plan(?:\s*ID)?|Beneficiary\s*ID|Chart\s*#?|Cert(?:ificate)?(?:\s*No\.?)?|License(?:\s*No\.?)?|Resident\s*ID|Badge\s*#?|Claim\s*#?|Rx\s*#?|Biometric\s*ID)\s*[:#=-]?\s*([A-Za-z0-9-]{5,14})\b""",
@@ -114,7 +140,7 @@ object HipaaSafeHarborRules {
   ): List<PendingSpan> {
     val spans = mutableListOf<PendingSpan>()
 
-    // Pass 1: PHI_SSN
+    // Pass 1: PHI_SSN (numeric + obfuscated digit-word forms)
     checkDeadline()
     for (match in SSN_REGEX.findAll(input)) {
       val digits = match.value.filter { it.isDigit() }
@@ -125,6 +151,19 @@ object HipaaSafeHarborRules {
           endExclusive = match.range.last + 1,
           ruleId = RuleId.PHI_SSN,
           tokenProvider = { session.tokenFor("SSN", digits) },
+          out = spans
+        )
+      }
+    }
+    for (match in OBFUSCATED_SSN_REGEX.findAll(input)) {
+      val decoded = decodeObfuscatedSsn(match.value)
+      if (decoded != null) {
+        claimIfFree(
+          occupied = occupied,
+          start = match.range.first,
+          endExclusive = match.range.last + 1,
+          ruleId = RuleId.PHI_SSN,
+          tokenProvider = { session.tokenFor("SSN", decoded) },
           out = spans
         )
       }
@@ -343,7 +382,9 @@ object HipaaSafeHarborRules {
    */
   fun findResidualHighSeverityRules(scrubbedOutput: CharSequence): Set<RuleId> {
     val residual = mutableSetOf<RuleId>()
-    if (SSN_REGEX.findAll(scrubbedOutput).any { it.value.count(Char::isDigit) == 9 }) {
+    if (SSN_REGEX.findAll(scrubbedOutput).any { it.value.count(Char::isDigit) == 9 } ||
+      OBFUSCATED_SSN_REGEX.findAll(scrubbedOutput).any { decodeObfuscatedSsn(it.value) != null }
+    ) {
       residual += RuleId.PHI_SSN
     }
     if (MRN_ACCT_REGEX.findAll(scrubbedOutput).any { m -> m.groupValues[2].any(Char::isDigit) }) {
@@ -358,6 +399,28 @@ object HipaaSafeHarborRules {
       residual += RuleId.PHI_CONTACT
     }
     return residual
+  }
+
+  private fun decodeObfuscatedSsn(candidate: String): String? {
+    if (!candidate.any { it.isLetter() }) return null
+    val sb = StringBuilder(9)
+    for (tokenMatch in DIGIT_TOKEN_EXTRACTOR.findAll(candidate)) {
+      val tok = tokenMatch.value.lowercase()
+      val digit = if (tok.length == 1 && tok[0].isDigit()) {
+        tok[0]
+      } else {
+        DIGIT_WORD_MAP[tok] ?: return null
+      }
+      sb.append(digit)
+    }
+    if (sb.length != 9) return null
+    val digits = sb.toString()
+    val area = digits.substring(0, 3)
+    val group = digits.substring(3, 5)
+    val serial = digits.substring(5, 9)
+    if (area == "000" || area == "666" || area.startsWith("9")) return null
+    if (group == "00" || serial == "0000") return null
+    return digits
   }
 
   fun isValidLuhn(digits: String): Boolean {

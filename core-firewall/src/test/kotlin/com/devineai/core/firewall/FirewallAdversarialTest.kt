@@ -321,4 +321,34 @@ class FirewallAdversarialTest {
     assertTrue(midRegexTimeout is FirewallResult.BlockedResult)
     assertTrue(RuleId.SCANNER_FAILURE in (midRegexTimeout as FirewallResult.BlockedResult).ruleIds)
   }
+
+  @Test
+  fun `F-16 obfuscated word-digit SSNs and initialed resident names are blocked while wing-room codes pass`() {
+    val obfuscatedSsn = engine.scan(
+      "A-Wing Rm 104 note with SSN one-two-three-45-6789",
+      TrustBoundary.EGRESS_EXTERNAL
+    )
+    assertTrue(obfuscatedSsn is FirewallResult.BlockedResult, "Expected obfuscated SSN to block, got $obfuscatedSsn")
+    assertTrue(RuleId.PHI_SSN in (obfuscatedSsn as FirewallResult.BlockedResult).ruleIds)
+
+    val initialedAnchored = engine.scan(
+      "Resident J. Doe fell in Rm 204",
+      TrustBoundary.EGRESS_EXTERNAL
+    )
+    assertTrue(initialedAnchored is FirewallResult.BlockedResult, "Expected 'Resident J. Doe' to block, got $initialedAnchored")
+    assertTrue(RuleId.PHI_NAME_ANCHOR in (initialedAnchored as FirewallResult.BlockedResult).ruleIds)
+
+    val bareInitialed = engine.scan(
+      "Called family regarding J. Doe in A-Wing Rm 104",
+      TrustBoundary.EGRESS_EXTERNAL
+    )
+    assertTrue(bareInitialed is FirewallResult.BlockedResult, "Expected bare 'J. Doe' to block, got $bareInitialed")
+
+    // Anonymized clinical room note with zero PHI must pass cleanly
+    val anonymizedClean = engine.scan(
+      "A-Wing Rm 104 unwitnessed fall, BP 82/50, HR 118, alert and oriented. E. Coli negative.",
+      TrustBoundary.EGRESS_EXTERNAL
+    )
+    assertTrue(anonymizedClean is FirewallResult.CleanResult, "Expected anonymized note to pass cleanly, got $anonymizedClean")
+  }
 }
