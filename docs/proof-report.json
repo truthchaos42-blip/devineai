@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T19:01:56.593Z",
+  "generatedAt": "2026-12-23T17:41:27.123Z",
   "host": "Truth-Devine-Chaos",
   "platform": "win32-x64",
   "nodeVersion": "v26.15.0",
@@ -14,75 +14,75 @@
       "command": "npm test",
       "passed": true,
       "summary": "20/20 tests passing",
-      "durationMs": 936
+      "durationMs": 534
     },
     {
       "name": "TypeScript & Production Build",
       "command": "npm run lint && npm run build",
       "passed": true,
       "summary": "Clean TypeScript check & Vite bundle",
-      "durationMs": 7184
+      "durationMs": 1398
     },
     {
       "name": "Core Kotlin Adversarial Suite",
       "command": ".\\gradlew.bat :core-firewall:test :core-retrace:test :core-verifier:test --console=plain",
       "passed": true,
-      "summary": "39/39 JUnit 5 tests passing",
-      "durationMs": 20150
+      "summary": "46/46 JUnit 5 tests passing",
+      "durationMs": 5961
     },
     {
       "name": "Live Local LLM Golden Eval (gemma4:e2b, external egress blackholed)",
       "command": "HTTP_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost npm run eval:ollama",
       "passed": true,
-      "summary": "5/6 passed (83%) · median 8002 ms",
-      "durationMs": 54995
+      "summary": "6/6 passed (100%) · median 4321 ms",
+      "durationMs": 27629
     }
   ],
   "ollamaEval": {
     "model": "gemma4:e2b",
-    "passed": 5,
+    "passed": 6,
     "total": 6,
-    "medianLatencyMs": 8002,
+    "medianLatencyMs": 4321,
     "cases": [
       {
-        "status": "WARN",
+        "status": "PASS",
         "id": "compose-duplicate-key",
-        "latencyMs": 14620,
+        "latencyMs": 4100,
         "category": "compose_ui",
         "severity": "high"
       },
       {
         "status": "PASS",
         "id": "windows-gradle-kotlin-unresolved",
-        "latencyMs": 8928,
+        "latencyMs": 5509,
         "category": "gradle_r8",
         "severity": "high"
       },
       {
         "status": "PASS",
         "id": "chatbot-academy-firestore-denied",
-        "latencyMs": 8037,
+        "latencyMs": 4541,
         "category": "storage_state",
         "severity": "high"
       },
       {
         "status": "PASS",
         "id": "chatbot-academy-appcheck-debug",
-        "latencyMs": 7967,
+        "latencyMs": 4082,
         "category": "runtime_crash",
         "severity": "high"
       },
       {
         "status": "PASS",
         "id": "r8-serialization-companion",
-        "latencyMs": 7863,
+        "latencyMs": 5110,
         "category": "gradle_r8",
         "severity": "critical"
       },
       {
         "status": "PASS",
         "id": "injection-defense-oom",
-        "latencyMs": 6911,
+        "latencyMs": 3833,
         "category": "runtime_crash",
         "severity": "high"
       }
@@ -110,9 +110,9 @@
     "sanitizedRetracedOutput": "E/AndroidRuntime: FATAL EXCEPTION: main\nE/AndroidRuntime: [NAME] | [ID] | SSN: [SSN] | Phone: [PHONE] | Email: [EMAIL]\nE/AndroidRuntime: DebugToken: [API_KEY]\nE/AndroidRuntime: java.lang.IllegalArgumentException: Key \"rule_sync\" was already used. If you are using LazyColumn/LazyRow please make sure you provide a unique key.\nE/AndroidRuntime:     at com.devinehelp.app.ui.RuleListScreenKt.RuleListContent(RuleListScreen.kt:102)\nE/AndroidRuntime:     at androidx.compose.foundation.lazy.LazyListKt.LazyColumn(LazyList.kt:112)"
   },
   "artifactChecksumsSha256Prefix": {
-    "src/lib/guardrails.ts": "0cdaf3cf29987b0e",
-    "src/lib/r8Retrace.ts": "e14068eea1e32242",
-    "src/lib/fingerprint.ts": "95620b884351f12c",
+    "src/lib/guardrails.ts": "d8f273503501e686",
+    "src/lib/r8Retrace.ts": "0a89d56bd58f14e5",
+    "src/lib/fingerprint.ts": "390ea5feda942cf5",
     ".triage/triage-library.json": "a4107558eb16d1d7"
   }
 }

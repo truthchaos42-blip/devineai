@@ -59,7 +59,7 @@ Every claim is independently verifiable in one command with external network egr
   ```powershell
   npm run lint && npm run build
   ```
-- **Live Ollama `gemma4:e2b` Golden Eval (`5/6` passed · 0 outbound cloud calls):**
+- **Live Ollama `gemma4:e2b` Golden Eval (`6/6` passed · 0 outbound cloud calls):**
   ```powershell
   npm run eval:ollama
   ```
