@@ -47,7 +47,7 @@ flowchart LR
 
 Every claim is independently verifiable in one command with external network egress blackholed (`HTTP_PROXY=http://127.0.0.1:9`, `NO_PROXY=127.0.0.1,localhost`). See [`PROOF.md`](PROOF.md) for the full timestamped manifest:
 
-- **Core Kotlin Adversarial Suite (`39/39` JUnit 5 passing):**
+- **Core Kotlin Adversarial Suite (`46/46` JUnit 5 passing):**
   ```powershell
   .\gradlew.bat :core-firewall:test :core-retrace:test :core-verifier:test --console=plain
   ```
@@ -78,7 +78,7 @@ Every claim is independently verifiable in one command with external network egr
 - `electron/main.cjs` — Native Windows Electron wrapper
 - `devinehelp-android/` — Installable Android companion APK (`com.devinehelp.app`)
 - `zero-phi-triage-app/` — Standalone offline Zero-PHI Android triage utility
-- `core-firewall/`, `core-retrace/`, `core-verifier/` — Pure-Kotlin core privacy firewall, R8 retracer, and offline Ed25519 license verifier (`39/39` JUnit 5 tests)
+- `core-firewall/`, `core-retrace/`, `core-verifier/` — Pure-Kotlin core privacy firewall, R8 retracer, and offline Ed25519 license verifier (`46/46` JUnit 5 tests)
 - `scripts/eval-ollama.ts` — Golden Eval runner for benchmarking local LLMs
 
 ## Licensing & Distribution
