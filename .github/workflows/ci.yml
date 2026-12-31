@@ -6,12 +6,13 @@ on:
   pull_request:
     branches: [main, master]
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   node-suite:
     name: TypeScript, Unit Tests (20/20) & Vite Build
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,6 +25,10 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
+
+      - name: Dependency security audit (production)
+        # Production deps enforced (0 vulns); dev-only electron-builder -> tar@7.x tracked upstream
+        run: npm audit --omit=dev --audit-level=high
 
       - name: TypeScript type-check
         run: npm run lint
@@ -38,6 +43,8 @@ jobs:
 
   kotlin-core-suite:
     name: Kotlin Core Adversarial Suite (JUnit 5)
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,6 +65,8 @@ jobs:
 
   android-release-security-gate:
     name: Zero-PHI Android Robolectric, R8 Release & Zero-INTERNET Gate
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     env:
       ZERO_PHI_BUILD_DIR: ${{ runner.temp }}/zero-phi-build
